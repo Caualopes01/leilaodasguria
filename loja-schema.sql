@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS loja_produtos (
   preco_promocional DECIMAL(10,2) NULL CHECK (preco_promocional >= 0),
   tamanhos TEXT[] DEFAULT '{}',
   cores_por_tamanho JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(cores_por_tamanho) = 'array'),
+  variacoes_vendidas_fora JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(variacoes_vendidas_fora) = 'array'),
   imagens TEXT[] DEFAULT '{}',
   destaque BOOLEAN DEFAULT false,
   publicado BOOLEAN DEFAULT false,

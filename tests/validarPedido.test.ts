@@ -117,4 +117,42 @@ describe('Validação do Pedido no Backend', () => {
     expect(resposta.itensProcessados?.[0].tamanho).toBeNull()
     expect(resposta.itensProcessados?.[0].cor).toBe('Azul')
   })
+
+  it('bloqueia a combinação vendida fora e mantém as demais compráveis', () => {
+    const produto = {
+      ...mockProdutos[0],
+      cores_por_tamanho: [
+        { tamanho: 'P', cores: ['Rosa', 'Branca'] },
+        { tamanho: 'M', cores: ['Rosa'] },
+      ],
+      variacoes_vendidas_fora: [{ tamanho: 'P', cor: 'Rosa' }],
+    }
+    const pedido = { cliente_nome: 'Ana', cliente_whatsapp: '5551988887777' }
+    const validar = (tamanho: string, cor: string) => validarPayloadPedido({
+      ...pedido,
+      itens: [{ produtoId: produto.id, tamanho, cor, quantidade: 1 }],
+    }, [produto])
+
+    expect(validar('P', 'Rosa').erro).toContain('vendido fora do site')
+    expect(validar('P', 'Branca').valido).toBe(true)
+    expect(validar('M', 'Rosa').valido).toBe(true)
+  })
+
+  it('bloqueia peça única vendida fora mesmo que a cliente já tenha na sacola', () => {
+    for (const tamanho of [null, 'Único']) {
+      const produto = {
+        ...mockProdutos[1],
+        tamanhos: tamanho ? [tamanho] : [],
+        variacoes_vendidas_fora: [{ tamanho, cor: null }],
+      }
+      const resposta = validarPayloadPedido({
+        cliente_nome: 'Ana',
+        cliente_whatsapp: '5551988887777',
+        itens: [{ produtoId: produto.id, tamanho, quantidade: 1 }],
+      }, [produto])
+
+      expect(resposta.valido).toBe(false)
+      expect(resposta.erro).toContain('vendido fora do site')
+    }
+  })
 })

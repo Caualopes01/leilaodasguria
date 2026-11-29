@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { LojaProduto } from '@/lib/loja-types'
+import { variacoesDisponiveis } from '@/lib/loja/variacoes'
 import { formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto } from '@/lib/loja/precos'
 import { Sparkles, ShoppingBag, Eye } from 'lucide-react'
@@ -22,6 +23,9 @@ export default function LojaProdutoCard({ produto, tenantSlug }: LojaProdutoCard
     : null
 
   const linkDetalhe = `/loja/${tenantSlug}/shop/${produto.slug}`
+
+  const tamanhosDisponiveis = new Set(variacoesDisponiveis(produto).map(variacao => variacao.tamanho))
+  const tamanhos = (produto.tamanhos || []).filter(tamanho => tamanhosDisponiveis.has(tamanho))
 
   return (
     <Link
@@ -96,8 +100,8 @@ export default function LojaProdutoCard({ produto, tenantSlug }: LojaProdutoCard
         {/* Tamanhos disponíveis */}
         <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
           <div className="flex flex-wrap gap-1">
-            {produto.tamanhos && produto.tamanhos.length > 0 ? (
-              produto.tamanhos.slice(0, 4).map(tam => (
+            {tamanhos.length > 0 ? (
+              tamanhos.slice(0, 4).map(tam => (
                 <span
                   key={tam}
                   className="px-1.5 py-0.5 bg-gray-100 text-gray-700 text-[10px] font-bold rounded"
@@ -108,9 +112,9 @@ export default function LojaProdutoCard({ produto, tenantSlug }: LojaProdutoCard
             ) : (
               <span className="text-[10px] text-gray-400 font-medium">Tamanho livre</span>
             )}
-            {produto.tamanhos && produto.tamanhos.length > 4 && (
+            {tamanhos.length > 4 && (
               <span className="text-[10px] text-gray-400 font-bold">
-                +{produto.tamanhos.length - 4}
+                +{tamanhos.length - 4}
               </span>
             )}
           </div>

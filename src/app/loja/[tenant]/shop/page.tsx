@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { LojaProduto, LojaCategoria } from '@/lib/loja-types'
 import { useCarrinho } from '@/lib/loja/useCarrinho'
+import { variacoesDisponiveis } from '@/lib/loja/variacoes'
 import LojaProdutoCard from '@/components/LojaProdutoCard'
 import TenantFooterNav from '@/components/TenantFooterNav'
 import LojaCarrinhoDrawer from '@/components/LojaCarrinhoDrawer'
@@ -88,7 +89,7 @@ export default function LojaVitrinePage() {
       if (prodsErr) {
         toast.error('Erro ao listar catálogo')
       } else {
-        setProdutos(prods || [])
+        setProdutos((prods || []).filter(produto => variacoesDisponiveis(produto).length > 0))
       }
     } catch (err: any) {
       console.error('Erro ao carregar loja:', err)

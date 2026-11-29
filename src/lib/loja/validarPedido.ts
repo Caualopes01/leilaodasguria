@@ -1,5 +1,5 @@
 import { LojaProduto } from '@/lib/loja-types'
-import { coresDoTamanho } from './variacoes'
+import { coresDoTamanho, detalhesVariacao, variacaoVendidaFora } from './variacoes'
 import { obterPrecoFinal } from './precos'
 
 export interface ItemPayload {
@@ -121,6 +121,15 @@ export function validarPayloadPedido(
       return {
         valido: false,
         erro: `Escolha uma cor disponível para "${prod.titulo}"${tamanhoFinal ? ` no tamanho ${tamanhoFinal}` : ''}.`,
+      }
+    }
+
+    const variacao = { tamanho: tamanhoFinal, cor: corFinal }
+    if (variacaoVendidaFora(prod, variacao)) {
+      const detalhes = detalhesVariacao(variacao)
+      return {
+        valido: false,
+        erro: `"${prod.titulo}"${detalhes ? ` (${detalhes})` : ''} foi vendido fora do site. Remova a peça da sacola para continuar.`,
       }
     }
 

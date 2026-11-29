@@ -14,6 +14,11 @@ export type CoresPorTamanho = {
   cores: string[]
 }
 
+export type LojaVariacao = {
+  tamanho: string | null
+  cor: string | null
+}
+
 export type LojaProduto = {
   id: string
   tenant_id: string
@@ -25,6 +30,7 @@ export type LojaProduto = {
   preco_promocional: number | null
   tamanhos: string[]
   cores_por_tamanho?: CoresPorTamanho[]
+  variacoes_vendidas_fora?: LojaVariacao[]
   imagens: string[]
   destaque: boolean
   publicado: boolean

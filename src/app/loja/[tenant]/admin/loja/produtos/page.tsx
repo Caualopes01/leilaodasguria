@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { LojaProduto, LojaCategoria } from '@/lib/loja-types'
+import { LojaProduto, LojaCategoria, LojaVariacao } from '@/lib/loja-types'
+import LojaVendaFora from '@/components/LojaVendaFora'
+import { mesmaVariacao, listarVariacoes, variacaoVendidaFora } from '@/lib/loja/variacoes'
 import AdminProdutoCard from '@/components/AdminProdutoCard'
 import { formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto } from '@/lib/loja/precos'
@@ -37,7 +39,7 @@ export default function AdminLojaProdutosPage() {
   // Filtros
   const [busca, setBusca] = useState('')
   const [categoriaFiltro, setCategoriaFiltro] = useState<string>('todas')
-  const [statusFiltro, setStatusFiltro] = useState<'todos' | 'publicado' | 'rascunho' | 'destaque'>('todos')
+  const [statusFiltro, setStatusFiltro] = useState<'todos' | 'publicado' | 'rascunho' | 'destaque' | 'vendido_fora'>('todos')
 
   // Ações
   const [updatingId, setUpdatingId] = useState<string | null>(null)
@@ -120,6 +122,43 @@ export default function AdminLojaProdutosPage() {
     setUpdatingId(null)
   }
 
+  async function alterarVendaFora(produto: LojaProduto, variacao: LojaVariacao, marcarVenda: boolean) {
+    if (updatingId === produto.id) return
+    setUpdatingId(produto.id)
+
+    const anteriores = produto.variacoes_vendidas_fora ?? []
+    const restantes = anteriores.filter(vendida => !mesmaVariacao(vendida, variacao))
+    const novas = marcarVenda ? [...restantes, variacao] : restantes
+
+    try {
+      const { data, error } = await supabase
+        .from('loja_produtos')
+        .update({ variacoes_vendidas_fora: novas })
+        .eq('id', produto.id)
+        .eq('tenant_id', produto.tenant_id)
+        .eq('variacoes_vendidas_fora', JSON.stringify(anteriores))
+        .select('id, variacoes_vendidas_fora')
+        .maybeSingle()
+
+      if (error) throw error
+      if (!data) {
+        await fetchProdutos(produto.tenant_id)
+        toast.error('A disponibilidade mudou. Confira o status e tente novamente.')
+        return
+      }
+
+      setProdutos(lista => lista.map(item => item.id === data.id
+        ? { ...item, variacoes_vendidas_fora: data.variacoes_vendidas_fora }
+        : item
+      ))
+      toast.success(marcarVenda ? 'Venda fora do site registrada.' : 'Disponibilidade restaurada.')
+    } catch {
+      toast.error('Não foi possível atualizar a disponibilidade desta peça.')
+    } finally {
+      setUpdatingId(atual => atual === produto.id ? null : atual)
+    }
+  }
+
   // Toggle Destaque direto na listagem
   async function toggleDestaque(produto: LojaProduto) {
     setUpdatingId(produto.id)
@@ -170,6 +209,11 @@ export default function AdminLojaProdutosPage() {
     setTimeout(() => setCopiedId(null), 2500)
   }
 
+  const produtosVendidosFora = new Set(produtos
+    .filter(produto => listarVariacoes(produto).some(variacao => variacaoVendidaFora(produto, variacao)))
+    .map(produto => produto.id)
+  )
+
   // Filtros aplicados
   const produtosFiltrados = produtos.filter(p => {
     // Busca textual
@@ -189,6 +233,7 @@ export default function AdminLojaProdutosPage() {
     if (statusFiltro === 'publicado' && !p.publicado) return false
     if (statusFiltro === 'rascunho' && p.publicado) return false
     if (statusFiltro === 'destaque' && !p.destaque) return false
+    if (statusFiltro === 'vendido_fora' && !produtosVendidosFora.has(p.id)) return false
 
     return true
   })
@@ -296,6 +341,17 @@ export default function AdminLojaProdutosPage() {
           </button>
           <button
             type="button"
+            onClick={() => setStatusFiltro('vendido_fora')}
+            className={`rounded-lg px-3 py-1.5 font-medium transition-all ${
+              statusFiltro === 'vendido_fora'
+                ? 'bg-amber-700 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            Vendas fora ({produtosVendidosFora.size})
+          </button>
+          <button
+            type="button"
             onClick={() => setStatusFiltro('destaque')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1 ${
               statusFiltro === 'destaque'
@@ -368,7 +424,7 @@ export default function AdminLojaProdutosPage() {
                       ) : (
                         <EyeOff className="w-3.5 h-3.5 text-gray-400" />
                       )}
-                      <span>{produto.publicado ? 'Ativo' : 'Rascunho'}</span>
+                      <span>{produto.publicado ? 'Publicado' : 'Rascunho'}</span>
                     </button>
 
                     {/* Ações: Copiar Link, Editar, Excluir */}
@@ -421,6 +477,11 @@ export default function AdminLojaProdutosPage() {
                         )}
                       </button>
                     </div>
+                    <LojaVendaFora
+                      produto={produto}
+                      atualizando={updatingId === produto.id}
+                      onAlterar={(variacao, marcarVenda) => alterarVendaFora(produto, variacao, marcarVenda)}
+                    />
                   </div>
                 }
               >

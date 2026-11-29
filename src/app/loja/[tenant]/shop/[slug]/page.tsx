@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { LojaProduto } from '@/lib/loja-types'
-import { coresDoTamanho } from '@/lib/loja/variacoes'
+import { variacoesDisponiveis, variacaoVendidaFora } from '@/lib/loja/variacoes'
 import { useCarrinho } from '@/lib/loja/useCarrinho'
 import { formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto, obterPrecoFinal } from '@/lib/loja/precos'
@@ -87,11 +87,13 @@ export default function LojaProdutoDetalhePage() {
         .eq('publicado', true)
         .single()
 
-      if (prodErr || !prod) {
+      const disponiveis = prod ? variacoesDisponiveis(prod) : []
+      if (prodErr || !prod || !disponiveis.length) {
         setErro('Peça não encontrada ou indisponível no momento.')
       } else {
         setProduto(prod)
-        setTamanhoSelecionado(prod.tamanhos?.length === 1 ? prod.tamanhos[0] : null)
+        const tamanhos = new Set(disponiveis.map(variacao => variacao.tamanho))
+        setTamanhoSelecionado(tamanhos.size === 1 ? disponiveis[0].tamanho : null)
         setCorEscolhida(null)
       }
     } catch (err: any) {
@@ -113,9 +115,13 @@ export default function LojaProdutoDetalhePage() {
     }
   }
 
-  const coresDisponiveis = produto?.tamanhos?.length && tamanhoSelecionado === null
-    ? []
-    : coresDoTamanho(produto?.cores_por_tamanho, tamanhoSelecionado)
+  const disponiveis = produto ? variacoesDisponiveis(produto) : []
+  const tamanhosDisponiveis = (produto?.tamanhos ?? []).filter(tamanho =>
+    disponiveis.some(variacao => variacao.tamanho === tamanho)
+  )
+  const coresDisponiveis = disponiveis.flatMap(({ tamanho, cor }) =>
+    tamanho === tamanhoSelecionado && cor !== null ? [cor] : []
+  )
   const corSelecionada = coresDisponiveis.length === 1
     ? coresDisponiveis[0]
     : corEscolhida && coresDisponiveis.includes(corEscolhida) ? corEscolhida : null
@@ -132,6 +138,11 @@ export default function LojaProdutoDetalhePage() {
 
     if (coresDisponiveis.length && !corSelecionada) {
       toast.error('Selecione uma cor antes de adicionar à sacola.')
+      return
+    }
+
+    if (variacaoVendidaFora(produto, { tamanho: tamanhoSelecionado, cor: corSelecionada })) {
+      toast.error('Esta opção foi vendida fora do site.')
       return
     }
 
@@ -352,7 +363,7 @@ export default function LojaProdutoDetalhePage() {
           </div>
 
           {/* Seletor de Tamanhos */}
-          {produto.tamanhos && produto.tamanhos.length > 0 && (
+          {tamanhosDisponiveis.length > 0 && (
             <div className="pt-4 border-t border-gray-100 space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold uppercase tracking-wider text-gray-700">
@@ -366,7 +377,7 @@ export default function LojaProdutoDetalhePage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {produto.tamanhos.map(tam => {
+                {tamanhosDisponiveis.map(tam => {
                   const selecionado = tamanhoSelecionado === tam
                   return (
                     <button
