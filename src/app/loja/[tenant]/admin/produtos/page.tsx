@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { createClient, Produto } from '@/lib/supabase'
+import AdminProdutoCard from '@/components/AdminProdutoCard'
 import { formatCurrency } from '@/lib/utils'
 import {
   Plus, Edit, Trash2, ExternalLink, Search,
@@ -152,7 +153,7 @@ export default function TenantProdutosPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {filtered.map(produto => {
             let resolvedStatus: string = (produto.ativo && produto.status !== 'encerrado') ? 'ativo' : produto.status
             if (resolvedStatus === 'encerrado' && ((produto as any).lances?.length || 0) > 0) {
@@ -161,39 +162,12 @@ export default function TenantProdutosPage() {
             const status = STATUS_LABELS[resolvedStatus] || STATUS_LABELS.encerrado
             const StatusIcon = status.icon
             return (
-              <div key={produto.id} className="bg-white rounded-2xl border border-gray-100 p-4 flex gap-4 hover:shadow-sm transition-all">
-                {/* Imagem */}
-                <div className="w-20 h-20 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
-                  {produto.imagens?.[0] ? (
-                    <img
-                      src={produto.imagens[0]}
-                      alt={produto.titulo}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-300 text-2xl">📦</div>
-                  )}
-                </div>
-
-                {/* Info e Ações */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h3 className="font-semibold text-gray-800 truncate">{produto.titulo}</h3>
-                      <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium flex-shrink-0 ${status.color}`}>
-                        <StatusIcon className="w-3 h-3" />
-                        {status.label}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-500 mb-2 line-clamp-1">{produto.descricao}</p>
-                    <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
-                      <span>Inicial: <strong className="text-gray-700">{formatCurrency(produto.valor_inicial)}</strong></span>
-                      <span>Atual: <strong className="text-rosa-600">{formatCurrency(produto.valor_atual)}</strong></span>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center justify-end gap-1 pt-3 border-t border-gray-50 mt-auto">
+              <AdminProdutoCard
+                key={produto.id}
+                titulo={produto.titulo}
+                foto={produto.imagens?.[0]}
+                actions={
+                  <>
                     <button
                       onClick={() => copyLink(produto.slug)}
                       className="p-2 rounded-lg hover:bg-rosa-50 text-gray-500 hover:text-rosa-600 transition-colors"
@@ -228,9 +202,22 @@ export default function TenantProdutosPage() {
                         <Trash2 className="w-4 h-4" />
                       )}
                     </button>
-                  </div>
+                  </>
+                }
+              >
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <h3 className="min-w-0 font-semibold text-gray-800">{produto.titulo}</h3>
+                  <span className={`inline-flex max-w-full items-start gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${status.color}`}>
+                    <StatusIcon className="mt-0.5 h-3 w-3 shrink-0" />
+                    {status.label}
+                  </span>
                 </div>
-              </div>
+                {produto.descricao && <p className="mt-1 line-clamp-2 text-sm text-gray-500">{produto.descricao}</p>}
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <span>Inicial: <strong className="whitespace-nowrap text-gray-700">{formatCurrency(produto.valor_inicial)}</strong></span>
+                  <span>Atual: <strong className="whitespace-nowrap text-rosa-600">{formatCurrency(produto.valor_atual)}</strong></span>
+                </div>
+              </AdminProdutoCard>
             )
           })}
         </div>

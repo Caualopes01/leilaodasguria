@@ -17,6 +17,7 @@ interface ImageUploaderProps {
   setImagens: React.Dispatch<React.SetStateAction<string[]>>
   bucket?: string
   maxFiles?: number
+  compact?: boolean
 }
 
 export default function ImageUploader({
@@ -24,6 +25,7 @@ export default function ImageUploader({
   setImagens,
   bucket = 'produtos',
   maxFiles = 10,
+  compact = false,
 }: ImageUploaderProps) {
   const supabase = createClient()
   const [uploading, setUploading] = useState(false)
@@ -207,7 +209,7 @@ export default function ImageUploader({
   return (
     <div>
       {/* Preview */}
-      {imagens.length > 0 && (
+      {!compact && imagens.length > 0 && (
         <div className="relative rounded-xl overflow-hidden bg-gray-100 aspect-video mb-4">
           <img
             src={imagens[previewIndex]}
@@ -242,23 +244,31 @@ export default function ImageUploader({
 
       {/* Thumbnails */}
       {imagens.length > 0 && (
-        <div className="flex gap-2 mb-4 flex-wrap">
+        <div className={`mb-4 flex flex-wrap ${compact ? 'gap-4 py-2' : 'gap-2'}`}>
           {imagens.map((img, i) => (
             <div key={img} className="relative group">
-              <button
-                type="button"
-                onClick={() => setPreviewIndex(i)}
-                className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
-                  previewIndex === i ? 'border-rosa-500' : 'border-gray-200'
-                }`}
-              >
-                <img src={img} alt="" className="w-full h-full object-cover" />
-              </button>
+              {compact ? (
+                <img
+                  src={img}
+                  alt={i === 0 ? 'Foto principal' : `Foto ${i + 1}`}
+                  className={`h-16 w-16 rounded-lg border-2 object-cover ${i === 0 ? 'border-rosa-500' : 'border-gray-200'}`}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPreviewIndex(i)}
+                  className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                    previewIndex === i ? 'border-rosa-500' : 'border-gray-200'
+                  }`}
+                >
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={() => removeImagem(img)}
-                className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                className={`absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center transition-opacity z-10 ${compact ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
                 title="Apagar"
               >
                 <X className="w-3 h-3" />
@@ -285,7 +295,7 @@ export default function ImageUploader({
       {/* Dropzone */}
       <div
         {...getRootProps()}
-        className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
+        className={`border-2 border-dashed rounded-xl text-center cursor-pointer transition-all ${compact ? 'p-4' : 'p-8'} ${
           isDragActive
             ? 'border-rosa-400 bg-rosa-50'
             : 'border-gray-200 hover:border-rosa-300 hover:bg-rosa-50/50'

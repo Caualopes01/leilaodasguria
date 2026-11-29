@@ -210,15 +210,15 @@ export default function LojaProdutoForm({
   return (
     <div className="space-y-6 animate-fade-in max-w-3xl pb-16">
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href={basePath}
-            className="p-2 rounded-xl hover:bg-rosa-50 text-gray-500 hover:text-rosa-600 transition-colors"
+            className="shrink-0 p-2 rounded-xl hover:bg-rosa-50 text-gray-500 hover:text-rosa-600 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <div>
+          <div className="min-w-0 break-words">
             <h1 className="font-display text-2xl font-bold text-gray-800">
               {isEditing ? 'Editar Peça / Produto' : 'Cadastrar Nova Peça'}
             </h1>
@@ -241,7 +241,7 @@ export default function LojaProdutoForm({
 
       {/* Imagens */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-semibold text-gray-800">Fotos da Peça</h2>
             <p className="text-xs text-gray-500">Adicione até 10 fotos. A primeira será a foto principal.</p>
@@ -250,7 +250,7 @@ export default function LojaProdutoForm({
             {imagens.length}/10 fotos
           </span>
         </div>
-        <ImageUploader imagens={imagens} setImagens={setImagens} bucket="produtos" maxFiles={10} />
+        <ImageUploader imagens={imagens} setImagens={setImagens} bucket="produtos" maxFiles={10} compact />
       </div>
 
       {/* Informações Básicas */}

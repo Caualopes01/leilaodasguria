@@ -1,17 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { LojaProduto, LojaCategoria } from '@/lib/loja-types'
+import AdminProdutoCard from '@/components/AdminProdutoCard'
 import { formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto } from '@/lib/loja/precos'
 import {
   ShoppingBag,
   Plus,
   Search,
-  Filter,
   ExternalLink,
   Edit,
   Trash2,
@@ -21,14 +21,11 @@ import {
   Copy,
   Check,
   Loader2,
-  Tag,
-  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 export default function AdminLojaProdutosPage() {
   const params = useParams()
-  const router = useRouter()
   const tenantSlug = params.tenant as string
   const supabase = createClient()
 
@@ -210,7 +207,7 @@ export default function AdminLojaProdutosPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/loja/${tenantSlug}/shop`}
             target="_blank"
@@ -263,7 +260,7 @@ export default function AdminLojaProdutosPage() {
         </div>
 
         {/* Tabs de Status */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => setStatusFiltro('todos')}
@@ -336,9 +333,8 @@ export default function AdminLojaProdutosPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {produtosFiltrados.map(produto => {
-            const foto = produto.imagens?.[0] || '/placeholder.png'
             const temPromo =
               produto.preco_promocional != null &&
               produto.preco_promocional > 0 &&
@@ -348,93 +344,12 @@ export default function AdminLojaProdutosPage() {
               : null
 
             return (
-              <div
+              <AdminProdutoCard
                 key={produto.id}
-                className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
-              >
-                {/* Imagem & Badges */}
-                <div className="relative aspect-[4/3] bg-gray-100 overflow-hidden group">
-                  <img
-                    src={foto}
-                    alt={produto.titulo}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-
-                  {/* Badge de desconto */}
-                  {desconto && (
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-emerald-600 text-white text-[11px] font-bold rounded-md shadow-sm">
-                      -{desconto}% OFF
-                    </span>
-                  )}
-
-                  {/* Badge de destaque */}
-                  {produto.destaque && (
-                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md shadow-sm flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" /> Destaque
-                    </span>
-                  )}
-
-                  {/* Quantidade de fotos */}
-                  {produto.imagens?.length > 1 && (
-                    <span className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/60 text-white text-[10px] font-medium rounded-full backdrop-blur-xs">
-                      {produto.imagens.length} fotos
-                    </span>
-                  )}
-                </div>
-
-                {/* Conteúdo */}
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    {/* Categoria */}
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[11px] font-semibold text-rosa-600 uppercase tracking-wider">
-                        {produto.categoria?.nome || 'Geral'}
-                      </span>
-                    </div>
-
-                    {/* Título */}
-                    <h3 className="font-semibold text-gray-900 text-sm line-clamp-2">
-                      {produto.titulo}
-                    </h3>
-
-                    {/* Preços */}
-                    <div className="flex items-baseline gap-2 mt-2">
-                      {temPromo ? (
-                        <>
-                          <span className="text-base font-bold text-emerald-600">
-                            {formatCurrency(produto.preco_promocional!)}
-                          </span>
-                          <span className="text-xs text-gray-400 line-through">
-                            {formatCurrency(produto.preco)}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-base font-bold text-gray-900">
-                          {formatCurrency(produto.preco)}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Tamanhos */}
-                    <div className="flex flex-wrap gap-1 mt-2.5">
-                      {produto.tamanhos && produto.tamanhos.length > 0 ? (
-                        produto.tamanhos.map(t => (
-                          <span
-                            key={t}
-                            className="px-1.5 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded"
-                          >
-                            {t}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-[11px] text-gray-400 italic">Tam. único / livre</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Rodapé do Card com Ações */}
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
-                    {/* Toggle Publicado */}
+                titulo={produto.titulo}
+                foto={produto.imagens?.[0]}
+                actions={
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => togglePublicado(produto)}
@@ -457,7 +372,7 @@ export default function AdminLojaProdutosPage() {
                     </button>
 
                     {/* Ações: Copiar Link, Editar, Excluir */}
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       <button
                         type="button"
                         onClick={() => copyProductLink(produto.slug, produto.id)}
@@ -507,8 +422,53 @@ export default function AdminLojaProdutosPage() {
                       </button>
                     </div>
                   </div>
+                }
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-rosa-600">
+                  {produto.categoria?.nome || 'Geral'}
+                </p>
+                <h3 className="font-semibold text-gray-800">{produto.titulo}</h3>
+
+                <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  {temPromo ? (
+                    <>
+                      <span className="whitespace-nowrap font-bold text-emerald-600">
+                        {formatCurrency(produto.preco_promocional!)}
+                      </span>
+                      <span className="whitespace-nowrap text-xs text-gray-500 line-through">
+                        {formatCurrency(produto.preco)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="whitespace-nowrap font-bold text-gray-900">{formatCurrency(produto.preco)}</span>
+                  )}
+                  {!!desconto && (
+                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      -{desconto}%
+                    </span>
+                  )}
                 </div>
-              </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                  {produto.tamanhos?.length ? (
+                    produto.tamanhos.map(tamanho => (
+                      <span key={tamanho} className="max-w-full rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-600">
+                        {tamanho}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-gray-500">Tam. único / livre</span>
+                  )}
+                  {produto.destaque && (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                      <Sparkles className="h-3 w-3" /> Destaque
+                    </span>
+                  )}
+                  {produto.imagens?.length > 1 && (
+                    <span className="text-xs text-gray-500">{produto.imagens.length} fotos</span>
+                  )}
+                </div>
+              </AdminProdutoCard>
             )
           })}
         </div>
