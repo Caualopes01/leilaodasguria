@@ -1,8 +1,10 @@
+import { detalhesVariacao } from './variacoes'
 import { formatCurrency, getWhatsAppLink } from '@/lib/utils'
 
 export interface ItemParaMensagem {
   titulo: string
   tamanho?: string | null
+  cor?: string | null
   quantidade: number
   preco_unitario: number
 }
@@ -53,9 +55,9 @@ export function gerarMensagemPedido(pedido: PedidoParaMensagem): string {
   linhas.push(`Olá! Quero finalizar meu pedido #${pedido.numero} 🛍️\n`)
 
   pedido.itens.forEach(item => {
-    const tamStr = item.tamanho ? ` (Tam. ${item.tamanho})` : ''
+    const detalhes = detalhesVariacao(item)
     const subtotal = item.preco_unitario * item.quantidade
-    linhas.push(`${item.quantidade}x ${item.titulo}${tamStr} — ${formatarMoeda(subtotal)}`)
+    linhas.push(`${item.quantidade}x ${item.titulo}${detalhes ? ` (${detalhes})` : ''} — ${formatarMoeda(subtotal)}`)
   })
 
   linhas.push(`\nTotal: ${formatarMoeda(pedido.total)}`)

@@ -6,10 +6,12 @@ import Link from 'next/link'
 import { ArrowLeft, Save, Loader2, Sparkles, Plus, X, Tag, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase'
-import { LojaProduto, LojaCategoria } from '@/lib/loja-types'
+import { LojaProduto, LojaCategoria, CoresPorTamanho } from '@/lib/loja-types'
 import { slugify, formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto } from '@/lib/loja/precos'
 import ImageUploader from '@/components/ImageUploader'
+import LojaCoresInput from '@/components/LojaCoresInput'
+import { coresDoTamanho } from '@/lib/loja/variacoes'
 
 interface LojaProdutoFormProps {
   produto?: LojaProduto
@@ -45,6 +47,7 @@ export default function LojaProdutoForm({
     produto?.preco_promocional ? String(produto.preco_promocional) : ''
   )
   const [tamanhos, setTamanhos] = useState<string[]>(produto?.tamanhos || [])
+  const [coresPorTamanho, setCoresPorTamanho] = useState<CoresPorTamanho[]>(produto?.cores_por_tamanho ?? [])
   const [novoTamanho, setNovoTamanho] = useState('')
   const [imagens, setImagens] = useState<string[]>(produto?.imagens || [])
   const [destaque, setDestaque] = useState(produto?.destaque ?? false)
@@ -112,6 +115,15 @@ export default function LojaProdutoForm({
     setNovoTamanho('')
   }
 
+  function atualizarCores(tamanho: string | null, cores: string[]) {
+    setCoresPorTamanho(anteriores => [
+      ...anteriores.filter(variacao => variacao.tamanho !== tamanho),
+      ...(cores.length ? [{ tamanho, cores }] : []),
+    ])
+  }
+
+  const tamanhosParaCores: (string | null)[] = tamanhos.length ? tamanhos : [null]
+
   // Cálculos de desconto
   const numPreco = parseFloat(preco.replace(',', '.')) || 0
   const numPromo = precoPromocional.trim() ? parseFloat(precoPromocional.replace(',', '.')) : null
@@ -154,6 +166,8 @@ export default function LojaProdutoForm({
 
     const finalSlug = slug.trim() || slugify(titulo) || `prod-${Date.now().toString(36)}`
 
+    const variacoes = coresPorTamanho.filter(({ tamanho }) => tamanhosParaCores.includes(tamanho))
+
     const payload: Partial<LojaProduto> = {
       tenant_id: tenantId,
       categoria_id: categoriaId || null,
@@ -163,6 +177,7 @@ export default function LojaProdutoForm({
       preco: numPreco,
       preco_promocional: numPromo,
       tamanhos,
+      ...(variacoes.length || produto?.cores_por_tamanho?.length ? { cores_por_tamanho: variacoes } : {}),
       imagens,
       destaque,
       publicado,
@@ -439,7 +454,7 @@ export default function LojaProdutoForm({
                 }
               }}
               placeholder="Ex: 48, G1, Infantil..."
-              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-rosa-500/20 focus:border-rosa-500"
+              className="min-w-0 flex-1 px-3 py-2 border border-gray-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-rosa-500/20 focus:border-rosa-500"
             />
             <button
               type="button"
@@ -481,6 +496,23 @@ export default function LojaProdutoForm({
           </div>
         )}
       </div>
+
+      <section className="space-y-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <div>
+          <h2 className="font-semibold text-gray-800">Cores disponíveis (opcional)</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
+            Cadastre só as cores disponíveis em cada tamanho. Deixe em branco quando a cliente puder comprar sem escolher uma cor.
+          </p>
+        </div>
+        {tamanhosParaCores.map(tamanho => (
+          <LojaCoresInput
+            key={tamanho === null ? 'sem-tamanho' : `tamanho-${tamanho}`}
+            tamanho={tamanho}
+            cores={coresDoTamanho(coresPorTamanho, tamanho)}
+            onChange={cores => atualizarCores(tamanho, cores)}
+          />
+        ))}
+      </section>
 
       {/* Visibilidade e Destaque */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">

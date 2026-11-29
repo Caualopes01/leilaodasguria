@@ -119,6 +119,7 @@ export async function POST(req: Request) {
       produto_id: it.produto_id,
       titulo: it.titulo,
       tamanho: it.tamanho,
+      ...(it.cor !== null ? { cor: it.cor } : {}),
       quantidade: it.quantidade,
       preco_unitario: it.preco_unitario,
       imagem: it.imagem,

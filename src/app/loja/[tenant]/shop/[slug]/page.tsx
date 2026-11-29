@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { LojaProduto } from '@/lib/loja-types'
+import { coresDoTamanho } from '@/lib/loja/variacoes'
 import { useCarrinho } from '@/lib/loja/useCarrinho'
 import { formatCurrency } from '@/lib/utils'
 import { calcularPercentualDesconto, obterPrecoFinal } from '@/lib/loja/precos'
@@ -41,12 +42,14 @@ export default function LojaProdutoDetalhePage() {
   // Estados de seleção
   const [imagemAtiva, setImagemAtiva] = useState(0)
   const [tamanhoSelecionado, setTamanhoSelecionado] = useState<string | null>(null)
+  const [corEscolhida, setCorEscolhida] = useState<string | null>(null)
   const [quantidade, setQuantidade] = useState(1)
   const [adicionando, setAdicionando] = useState(false)
   const [drawerAberto, setDrawerAberto] = useState(false)
   const [ultimoAdicionado, setUltimoAdicionado] = useState<{
     titulo: string
     tamanho?: string | null
+    cor?: string | null
     preco: number
     imagem?: string | null
     quantidade: number
@@ -88,10 +91,8 @@ export default function LojaProdutoDetalhePage() {
         setErro('Peça não encontrada ou indisponível no momento.')
       } else {
         setProduto(prod)
-        // Se tiver apenas 1 tamanho (ex: Único), pré-selecionar
-        if (prod.tamanhos && prod.tamanhos.length === 1) {
-          setTamanhoSelecionado(prod.tamanhos[0])
-        }
+        setTamanhoSelecionado(prod.tamanhos?.length === 1 ? prod.tamanhos[0] : null)
+        setCorEscolhida(null)
       }
     } catch (err: any) {
       setErro('Erro ao carregar produto.')
@@ -112,6 +113,13 @@ export default function LojaProdutoDetalhePage() {
     }
   }
 
+  const coresDisponiveis = produto?.tamanhos?.length && tamanhoSelecionado === null
+    ? []
+    : coresDoTamanho(produto?.cores_por_tamanho, tamanhoSelecionado)
+  const corSelecionada = coresDisponiveis.length === 1
+    ? coresDisponiveis[0]
+    : corEscolhida && coresDisponiveis.includes(corEscolhida) ? corEscolhida : null
+
   function handleAdicionarSacola() {
     if (!produto) return
 
@@ -122,6 +130,11 @@ export default function LojaProdutoDetalhePage() {
       return
     }
 
+    if (coresDisponiveis.length && !corSelecionada) {
+      toast.error('Selecione uma cor antes de adicionar à sacola.')
+      return
+    }
+
     setAdicionando(true)
 
     const precoFinal = obterPrecoFinal(produto.preco, produto.preco_promocional)
@@ -129,6 +142,7 @@ export default function LojaProdutoDetalhePage() {
     setUltimoAdicionado({
       titulo: produto.titulo,
       tamanho: tamanhoSelecionado,
+      cor: corSelecionada,
       preco: precoFinal,
       imagem: produto.imagens?.[0] || null,
       quantidade,
@@ -141,6 +155,7 @@ export default function LojaProdutoDetalhePage() {
       precoUnitario: precoFinal,
       imagem: produto.imagens?.[0] || null,
       tamanho: tamanhoSelecionado,
+      cor: corSelecionada,
       quantidade,
     })
 
@@ -357,7 +372,13 @@ export default function LojaProdutoDetalhePage() {
                     <button
                       key={tam}
                       type="button"
-                      onClick={() => setTamanhoSelecionado(tam)}
+                      aria-pressed={selecionado}
+                      onClick={() => {
+                        if (tam !== tamanhoSelecionado) {
+                          setTamanhoSelecionado(tam)
+                          setCorEscolhida(null)
+                        }
+                      }}
                       className={`min-w-12 h-11 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                         selecionado
                           ? 'bg-rosa-600 text-white shadow-md shadow-rosa-300 ring-2 ring-rosa-400'
@@ -371,6 +392,27 @@ export default function LojaProdutoDetalhePage() {
                 })}
               </div>
             </div>
+          )}
+
+          {coresDisponiveis.length > 0 && (
+            <fieldset className="min-w-0 space-y-2.5 border-t border-gray-100 pt-4">
+              <legend className="pr-2 text-xs font-bold uppercase tracking-wider text-gray-700">Cor</legend>
+              <div className="flex flex-wrap gap-2">
+                {coresDisponiveis.map(cor => (
+                  <button
+                    key={cor}
+                    type="button"
+                    aria-pressed={corSelecionada === cor}
+                    onClick={() => setCorEscolhida(cor)}
+                    className={`min-h-11 max-w-full break-words rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                      corSelecionada === cor ? 'bg-rosa-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {cor}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           )}
 
           {/* Seletor de Quantidade */}

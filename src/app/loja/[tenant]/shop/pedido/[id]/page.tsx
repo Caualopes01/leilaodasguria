@@ -1,5 +1,6 @@
 'use client'
 
+import { detalhesVariacao } from '@/lib/loja/variacoes'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -353,7 +354,7 @@ export default function LojaPedidoDetalhePublicoPage() {
                   const info = getPagamentoInfo(pedido.forma_pagamento)
                   const Icon = info.icon
                   return (
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
                       <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                         <Icon className="w-3.5 h-3.5" />
                       </div>
@@ -395,10 +396,10 @@ export default function LojaPedidoDetalhePublicoPage() {
                     <h3 className="text-sm font-bold text-gray-900 truncate">
                       {item.titulo}
                     </h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      {item.tamanho && (
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      {(item.tamanho || item.cor) && (
                         <span className="inline-block px-2 py-0.5 bg-rosa-100 text-rosa-700 font-bold text-[11px] rounded-md">
-                          Tam: {item.tamanho}
+                          {detalhesVariacao(item)}
                         </span>
                       )}
                       <span className="text-xs text-gray-500 font-medium">

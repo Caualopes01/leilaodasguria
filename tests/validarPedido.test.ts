@@ -82,4 +82,39 @@ describe('Validação do Pedido no Backend', () => {
     expect(res.valido).toBe(false)
     expect(res.erro).toContain('Tamanho GG inválido')
   })
+
+  it('valida a cor por tamanho e admite tamanho sem cor cadastrada', () => {
+    const produto = {
+      ...mockProdutos[0],
+      tamanhos: ['P', 'M', 'G'],
+      cores_por_tamanho: [
+        { tamanho: 'M', cores: ['Branca'] },
+        { tamanho: 'G', cores: ['Rosa', 'Preta'] },
+      ],
+    }
+    const validar = (tamanho: string, cor?: string) => validarPayloadPedido({
+      cliente_nome: 'Ana',
+      cliente_whatsapp: '5551988887777',
+      itens: [{ produtoId: produto.id, tamanho, cor, quantidade: 1 }],
+    }, [produto])
+
+    expect(validar('M', 'Branca').itensProcessados?.[0].cor).toBe('Branca')
+    expect(validar('G', 'Rosa').valido).toBe(true)
+    expect(validar('M', 'Rosa').valido).toBe(false)
+    expect(validar('G').valido).toBe(false)
+    expect(validar('P').itensProcessados?.[0].cor).toBeNull()
+    expect(validar('P', 'Branca').valido).toBe(false)
+  })
+
+  it('valida cores de um produto sem tamanhos', () => {
+    const produto = { ...mockProdutos[1], cores_por_tamanho: [{ tamanho: null, cores: ['Azul'] }] }
+    const resposta = validarPayloadPedido({
+      cliente_nome: 'Ana',
+      cliente_whatsapp: '5551988887777',
+      itens: [{ produtoId: produto.id, cor: 'Azul', quantidade: 1 }],
+    }, [produto])
+
+    expect(resposta.itensProcessados?.[0].tamanho).toBeNull()
+    expect(resposta.itensProcessados?.[0].cor).toBe('Azul')
+  })
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { detalhesVariacao } from '@/lib/loja/variacoes'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -485,10 +486,10 @@ export default function AdminLojaPedidosPage() {
                                 <p className="text-xs font-bold text-gray-800 line-clamp-1">
                                   {item.titulo}
                                 </p>
-                                <div className="flex items-center gap-2 mt-0.5 text-[11px] text-gray-500">
-                                  {item.tamanho && (
+                                <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-gray-500">
+                                  {(item.tamanho || item.cor) && (
                                     <span className="px-1.5 py-0.2 bg-rosa-50 text-rosa-700 font-bold rounded">
-                                      Tam. {item.tamanho}
+                                      {detalhesVariacao(item)}
                                     </span>
                                   )}
                                   <span>Qtd: {item.quantidade}x</span>

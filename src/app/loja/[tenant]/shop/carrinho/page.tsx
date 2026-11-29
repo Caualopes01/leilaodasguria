@@ -1,5 +1,6 @@
 'use client'
 
+import { detalhesVariacao } from '@/lib/loja/variacoes'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -115,6 +116,7 @@ export default function LojaCarrinhoPage() {
           itens: itens.map(it => ({
             produtoId: it.produtoId,
             tamanho: it.tamanho,
+            cor: it.cor,
             quantidade: it.quantidade,
           })),
         }),
@@ -224,7 +226,7 @@ export default function LojaCarrinhoPage() {
 
               <div className="space-y-3">
                 {itens.map((item, index) => {
-                  const key = `${item.produtoId}-${item.tamanho || 'default'}-${index}`
+                  const key = JSON.stringify([item.produtoId, item.tamanho, item.cor ?? null, index])
                   return (
                     <div
                       key={key}
@@ -258,9 +260,9 @@ export default function LojaCarrinhoPage() {
                           </Link>
 
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            {item.tamanho && (
+                            {(item.tamanho || item.cor) && (
                               <span className="px-2 py-0.5 bg-rosa-100/80 text-rosa-700 text-[10px] font-bold rounded-md">
-                                Tam. {item.tamanho}
+                                {detalhesVariacao(item)}
                               </span>
                             )}
                             <span className="text-xs font-bold text-gray-700">
@@ -276,7 +278,7 @@ export default function LojaCarrinhoPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              atualizarQuantidade(item.produtoId, item.tamanho, item.quantidade - 1)
+                              atualizarQuantidade(item, item.quantidade - 1)
                             }
                             className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-500 hover:text-rosa-600 transition-colors"
                             title="Diminuir quantidade"
@@ -289,7 +291,7 @@ export default function LojaCarrinhoPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              atualizarQuantidade(item.produtoId, item.tamanho, item.quantidade + 1)
+                              atualizarQuantidade(item, item.quantidade + 1)
                             }
                             className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-500 hover:text-rosa-600 transition-colors"
                             title="Aumentar quantidade"
@@ -300,7 +302,7 @@ export default function LojaCarrinhoPage() {
 
                         <button
                           type="button"
-                          onClick={() => removerItem(item.produtoId, item.tamanho)}
+                          onClick={() => removerItem(item)}
                           className="p-2 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
                           title="Remover peça"
                         >

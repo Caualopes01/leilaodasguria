@@ -1,9 +1,11 @@
 import { LojaProduto } from '@/lib/loja-types'
+import { coresDoTamanho } from './variacoes'
 import { obterPrecoFinal } from './precos'
 
 export interface ItemPayload {
   produtoId: string
   tamanho?: string | null
+  cor?: string | null
   quantidade: number
 }
 
@@ -28,6 +30,7 @@ export interface ResultadoValidacao {
     produto_id: string
     titulo: string
     tamanho: string | null
+    cor: string | null
     quantidade: number
     preco_unitario: number
     imagem: string | null
@@ -82,6 +85,7 @@ export function validarPayloadPedido(
     produto_id: string
     titulo: string
     tamanho: string | null
+    cor: string | null
     quantidade: number
     preco_unitario: number
     imagem: string | null
@@ -111,6 +115,15 @@ export function validarPayloadPedido(
       tamanhoFinal = String(item.tamanho)
     }
 
+    const coresDisponiveis = coresDoTamanho(prod.cores_por_tamanho, tamanhoFinal)
+    const corFinal = item.cor ?? null
+    if (corFinal === null ? coresDisponiveis.length > 0 : !coresDisponiveis.includes(corFinal)) {
+      return {
+        valido: false,
+        erro: `Escolha uma cor disponível para "${prod.titulo}"${tamanhoFinal ? ` no tamanho ${tamanhoFinal}` : ''}.`,
+      }
+    }
+
     const precoUnitario = obterPrecoFinal(prod.preco, prod.preco_promocional)
     total += precoUnitario * qtd
 
@@ -118,6 +131,7 @@ export function validarPayloadPedido(
       produto_id: prod.id,
       titulo: prod.titulo,
       tamanho: tamanhoFinal,
+      cor: corFinal,
       quantidade: qtd,
       preco_unitario: precoUnitario,
       imagem: prod.imagens && prod.imagens.length > 0 ? prod.imagens[0] : null,

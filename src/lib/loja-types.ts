@@ -9,6 +9,11 @@ export type LojaCategoria = {
   criado_em: string
 }
 
+export type CoresPorTamanho = {
+  tamanho: string | null
+  cores: string[]
+}
+
 export type LojaProduto = {
   id: string
   tenant_id: string
@@ -19,6 +24,7 @@ export type LojaProduto = {
   preco: number
   preco_promocional: number | null
   tamanhos: string[]
+  cores_por_tamanho?: CoresPorTamanho[]
   imagens: string[]
   destaque: boolean
   publicado: boolean
@@ -54,6 +60,7 @@ export type PedidoItem = {
   produto_id: string | null
   titulo: string
   tamanho: string | null
+  cor?: string | null
   quantidade: number
   preco_unitario: number
   imagem: string | null
@@ -67,5 +74,6 @@ export type CarrinhoItem = {
   precoUnitario: number
   imagem: string | null
   tamanho: string | null
+  cor?: string | null
   quantidade: number
 }

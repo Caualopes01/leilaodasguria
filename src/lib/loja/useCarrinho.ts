@@ -6,6 +6,14 @@ import { CarrinhoItem, LOJA_TENANT_SLUG } from '@/lib/loja-types'
 const STORAGE_KEY = `loja_carrinho_${LOJA_TENANT_SLUG}`
 const SYNC_EVENT = `loja_carrinho_sync_${LOJA_TENANT_SLUG}`
 
+type VariacaoCarrinho = Pick<CarrinhoItem, 'produtoId' | 'tamanho' | 'cor'>
+
+function mesmaVariacao(item: VariacaoCarrinho, outro: VariacaoCarrinho) {
+  return item.produtoId === outro.produtoId &&
+    item.tamanho === outro.tamanho &&
+    (item.cor ?? null) === (outro.cor ?? null)
+}
+
 export function useCarrinho() {
   const [itens, setItens] = useState<CarrinhoItem[]>([])
   const [carregado, setCarregado] = useState(false)
@@ -45,57 +53,31 @@ export function useCarrinho() {
     }
   }
 
-  function adicionarItem(item: {
-    produtoId: string
-    slug: string
-    titulo: string
-    precoUnitario: number
-    imagem: string | null
-    tamanho: string | null
-    quantidade?: number
-  }) {
-    const qtdAdicionar = item.quantidade || 1
-    const idx = itens.findIndex(
-      it => it.produtoId === item.produtoId && it.tamanho === (item.tamanho || null)
-    )
+  function adicionarItem(item: Omit<CarrinhoItem, 'quantidade'> & { quantidade?: number }) {
+    const quantidade = item.quantidade || 1
+    const variacao = { ...item, tamanho: item.tamanho || null, cor: item.cor || null }
+    const existente = itens.find(it => mesmaVariacao(it, variacao))
 
-    if (idx >= 0) {
-      const clone = [...itens]
-      clone[idx].quantidade = Math.min(20, clone[idx].quantidade + qtdAdicionar)
-      salvar(clone)
+    if (existente) {
+      atualizarQuantidade(variacao, existente.quantidade + quantidade)
     } else {
-      const novo: CarrinhoItem = {
-        produtoId: item.produtoId,
-        slug: item.slug,
-        titulo: item.titulo,
-        precoUnitario: item.precoUnitario,
-        imagem: item.imagem,
-        tamanho: item.tamanho || null,
-        quantidade: Math.min(20, qtdAdicionar),
-      }
-      salvar([...itens, novo])
+      salvar([...itens, { ...variacao, quantidade: Math.min(20, quantidade) }])
     }
   }
 
-  function removerItem(produtoId: string, tamanho: string | null) {
-    const filtrados = itens.filter(
-      it => !(it.produtoId === produtoId && it.tamanho === tamanho)
-    )
-    salvar(filtrados)
+  function removerItem(variacao: VariacaoCarrinho) {
+    salvar(itens.filter(item => !mesmaVariacao(item, variacao)))
   }
 
-  function atualizarQuantidade(produtoId: string, tamanho: string | null, novaQuantidade: number) {
+  function atualizarQuantidade(variacao: VariacaoCarrinho, novaQuantidade: number) {
     if (novaQuantidade <= 0) {
-      removerItem(produtoId, tamanho)
+      removerItem(variacao)
       return
     }
-    const clone = itens.map(it => {
-      if (it.produtoId === produtoId && it.tamanho === tamanho) {
-        return { ...it, quantidade: Math.min(20, novaQuantidade) }
-      }
-      return it
-    })
-    salvar(clone)
+    salvar(itens.map(item => mesmaVariacao(item, variacao)
+      ? { ...item, quantidade: Math.min(20, novaQuantidade) }
+      : item
+    ))
   }
 
   function limparCarrinho() {

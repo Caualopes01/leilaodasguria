@@ -1,5 +1,6 @@
 'use client'
 
+import { detalhesVariacao } from '@/lib/loja/variacoes'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCarrinho } from '@/lib/loja/useCarrinho'
@@ -23,6 +24,7 @@ interface LojaCarrinhoDrawerProps {
   ultimoItemAdicionado?: {
     titulo: string
     tamanho?: string | null
+    cor?: string | null
     preco: number
     imagem?: string | null
     quantidade: number
@@ -125,7 +127,7 @@ export default function LojaCarrinhoDrawer({
               </span>
               <p className="text-xs font-medium text-emerald-950 truncate">
                 {ultimoItemAdicionado.quantidade}x {ultimoItemAdicionado.titulo}
-                {ultimoItemAdicionado.tamanho ? ` (Tam. ${ultimoItemAdicionado.tamanho})` : ''}
+                {(ultimoItemAdicionado.tamanho || ultimoItemAdicionado.cor) && ` (${detalhesVariacao(ultimoItemAdicionado)})`}
               </p>
             </div>
           </div>
@@ -154,7 +156,7 @@ export default function LojaCarrinhoDrawer({
             itens.map(item => {
               const subtotal = item.precoUnitario * item.quantidade
               return (
-                <div key={item.produtoId + (item.tamanho || '')} className="pt-3.5 first:pt-0 flex gap-3">
+                <div key={JSON.stringify([item.produtoId, item.tamanho, item.cor ?? null])} className="pt-3.5 first:pt-0 flex gap-3">
                   {/* Foto miniatura */}
                   <div className="w-16 h-16 rounded-xl bg-gray-50 border border-gray-100 overflow-hidden shrink-0 flex items-center justify-center">
                     {item.imagem ? (
@@ -170,10 +172,10 @@ export default function LojaCarrinhoDrawer({
                       {item.titulo}
                     </h4>
 
-                    <div className="flex items-center gap-2 mt-1">
-                      {item.tamanho && (
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      {(item.tamanho || item.cor) && (
                         <span className="px-2 py-0.5 bg-rosa-100 text-rosa-700 text-[10px] font-bold rounded-md">
-                          Tam: {item.tamanho}
+                          {detalhesVariacao(item)}
                         </span>
                       )}
                       <span className="text-xs font-black text-rosa-600">
@@ -186,7 +188,7 @@ export default function LojaCarrinhoDrawer({
                       <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50">
                         <button
                           type="button"
-                          onClick={() => atualizarQuantidade(item.produtoId, item.tamanho, item.quantidade - 1)}
+                          onClick={() => atualizarQuantidade(item, item.quantidade - 1)}
                           className="w-7 h-7 flex items-center justify-center text-gray-600 hover:text-rosa-600 transition-colors"
                           title="Diminuir"
                         >
@@ -197,7 +199,7 @@ export default function LojaCarrinhoDrawer({
                         </span>
                         <button
                           type="button"
-                          onClick={() => atualizarQuantidade(item.produtoId, item.tamanho, item.quantidade + 1)}
+                          onClick={() => atualizarQuantidade(item, item.quantidade + 1)}
                           className="w-7 h-7 flex items-center justify-center text-gray-600 hover:text-rosa-600 transition-colors"
                           title="Aumentar"
                         >
@@ -207,7 +209,7 @@ export default function LojaCarrinhoDrawer({
 
                       <button
                         type="button"
-                        onClick={() => removerItem(item.produtoId, item.tamanho)}
+                        onClick={() => removerItem(item)}
                         className="text-gray-400 hover:text-red-500 p-1 transition-colors"
                         title="Remover peça"
                       >
