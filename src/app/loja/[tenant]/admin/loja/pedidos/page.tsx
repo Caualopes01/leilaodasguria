@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { Pedido, PedidoItem, StatusPedido } from '@/lib/loja-types'
 import { formatCurrency, getWhatsAppLink } from '@/lib/utils'
@@ -19,7 +18,6 @@ import {
   Truck,
   XCircle,
   Loader2,
-  ArrowLeft,
   User,
   Phone,
   FileText,
@@ -219,22 +217,14 @@ export default function AdminLojaPedidosPage() {
     <div className="space-y-6 animate-fade-in max-w-6xl pb-16">
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/loja/${tenantSlug}/admin`}
-            className="p-2 rounded-xl hover:bg-rosa-50 text-gray-500 hover:text-rosa-600 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div>
-            <h1 className="font-display text-2xl font-bold text-gray-800 flex items-center gap-2">
-              <ClipboardList className="w-6 h-6 text-rosa-600" />
-              Gestão de Pedidos da Loja
-            </h1>
-            <p className="text-gray-500 text-sm mt-0.5">
-              Acompanhe vendas, clientes, itens selecionados e atualize status
-            </p>
-          </div>
+        <div>
+          <h1 className="font-display text-2xl font-bold text-gray-800 flex items-center gap-2">
+            <ClipboardList className="w-6 h-6 text-rosa-600" />
+            Gestão de Pedidos da Loja
+          </h1>
+          <p className="text-gray-500 text-sm mt-0.5">
+            Acompanhe vendas, clientes, itens selecionados e atualize status
+          </p>
         </div>
 
         <button

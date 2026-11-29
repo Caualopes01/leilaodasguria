@@ -69,21 +69,27 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
   const basePath = `/loja/${tenantSlug}/admin`
 
+  const lojaPath = `${basePath}/loja`
   const isLojaEcommerce = tenantSlug === LOJA_TENANT_SLUG
+  const isLojaView = isLojaEcommerce && (pathname === lojaPath || pathname.startsWith(`${lojaPath}/`))
 
-  const navItems = [
+  const navItems = isLojaView ? [
+    { href: `${lojaPath}/produtos`, icon: Shirt, label: 'Catálogo' },
+    { href: `${lojaPath}/pedidos`, icon: ClipboardList, label: 'Pedidos' },
+    { href: `${lojaPath}/categorias`, icon: Tags, label: 'Categorias' },
+    { href: `${lojaPath}/configuracoes`, icon: Settings, label: 'Configurações' },
+  ] : [
     { href: basePath, icon: LayoutDashboard, label: 'Dashboard' },
-    { href: `${basePath}/produtos`, icon: Package, label: 'Produtos (Leilão)' },
+    { href: `${basePath}/produtos`, icon: Package, label: 'Produtos' },
     { href: `${basePath}/lances`, icon: Gavel, label: 'Lances' },
     { href: `${basePath}/ganhadores`, icon: Trophy, label: 'Ganhadores' },
     { href: `${basePath}/clientes`, icon: Users, label: 'Clientes' },
     { href: `${basePath}/configuracoes`, icon: Settings, label: 'Configurações' },
   ]
 
-  const lojaNavItems = [
-    { href: `${basePath}/loja/produtos`, icon: Shirt, label: 'Loja: Roupas' },
-    { href: `${basePath}/loja/pedidos`, icon: ClipboardList, label: 'Loja: Pedidos' },
-    { href: `${basePath}/loja/categorias`, icon: Tags, label: 'Loja: Categorias' },
+  const areas = [
+    { href: basePath, icon: Gavel, label: 'Leilão', active: !isLojaView },
+    { href: `${lojaPath}/produtos`, icon: Store, label: 'Loja Online', active: isLojaView },
   ]
 
   return (
@@ -101,8 +107,8 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
         fixed top-0 left-0 h-full w-64 bg-white border-r border-gray-100 z-50
         flex flex-col
         transform transition-transform duration-300 ease-in-out
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:translate-x-0 lg:relative lg:flex
+        ${sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'}
+        lg:visible lg:translate-x-0 lg:relative lg:flex
       `}>
         {/* Logo */}
         <div className="p-6 border-b border-rosa-100">
@@ -118,61 +124,27 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
               <h1 className="font-display font-bold text-rosa-700 leading-tight">{tenantNome || 'Minha'}</h1>
               <p className="font-display font-bold text-rosa-700 leading-tight">Loja</p>
             </div>
+            <button
+              type="button"
+              aria-label="Fechar menu do painel"
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden ml-auto shrink-0 p-2 rounded-lg hover:bg-rosa-50 text-gray-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="p-4 space-y-1">
-          {/* Seção Loja E-commerce */}
-          {isLojaEcommerce && (
-            <div className="mb-4">
-              <div className="px-3 mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-rosa-700 bg-rosa-50 px-2 py-0.5 rounded-md">
-                  Venda Direta
-                </span>
-              </div>
-              <div className="space-y-1">
-                {lojaNavItems.map(item => {
-                  const active = pathname.startsWith(item.href)
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setSidebarOpen(false)}
-                      className={`
-                        flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all
-                        ${active
-                          ? 'bg-rosa-600 text-white shadow-sm shadow-rosa-200'
-                          : 'text-gray-700 hover:bg-rosa-50 hover:text-rosa-700'
-                        }
-                      `}
-                    >
-                      <item.icon className="w-4 h-4" />
-                      {item.label}
-                      {active && <ChevronRight className="w-4 h-4 ml-auto" />}
-                    </Link>
-                  )
-                })}
-              </div>
-              <div className="my-3 border-t border-gray-100" />
-            </div>
-          )}
-
-          {isLojaEcommerce && (
-            <div className="px-3 mb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                Sistema de Leilão
-              </span>
-            </div>
-          )}
-
+        <nav id="admin-sidebar-nav" aria-label={isLojaView ? 'Menu da Loja Online' : 'Menu do Leilão'} className="p-4 space-y-1 overflow-y-auto">
           {navItems.map(item => {
-            const active = pathname === item.href
+            const active = pathname === item.href || (item.href !== basePath && pathname.startsWith(`${item.href}/`))
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
+                aria-current={active ? (pathname === item.href ? 'page' : 'location') : undefined}
                 className={`
                   flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all
                   ${active
@@ -187,31 +159,17 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
               </Link>
             )
           })}
-          
-          {/* Links para Lojas Públicas */}
-          <div className="pt-3 mt-2 border-t border-gray-100 space-y-1.5">
-            {isLojaEcommerce && (
-              <Link
-                href={`/loja/${tenantSlug}/shop`}
-                target="_blank"
-                onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-all border border-emerald-200/60 bg-emerald-50/50"
-              >
-                <Shirt className="w-4 h-4 text-emerald-600" />
-                Ver Vitrine Loja
-                <ExternalLink className="w-3 h-3 ml-auto opacity-60" />
-              </Link>
-            )}
 
+          <div className="pt-3 mt-2 border-t border-gray-100">
             <Link
-              href={`/loja/${tenantSlug}/leiloes`}
+              href={`/loja/${tenantSlug}/${isLojaView ? 'shop' : 'leiloes'}`}
               target="_blank"
               onClick={() => setSidebarOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rosa-600 hover:bg-rosa-50 transition-all border border-rosa-100 bg-rosa-50/50"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rosa-700 hover:bg-rosa-50 transition-all border border-rosa-100 bg-rosa-50/50"
             >
-              <Store className="w-4 h-4" />
-              Ver Leilões Ativos
-              <ExternalLink className="w-3 h-3 ml-auto opacity-50" />
+              {isLojaView ? <Store className="w-4 h-4" /> : <Gavel className="w-4 h-4" />}
+              {isLojaView ? 'Ver vitrine da loja' : 'Ver leilões ativos'}
+              <ExternalLink className="w-3 h-3 ml-auto opacity-60" />
             </Link>
           </div>
         </nav>
@@ -239,24 +197,42 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar mobile */}
-        <header className="lg:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 sticky top-0 z-30">
+        <header className={`${isLojaEcommerce ? 'flex' : 'flex lg:hidden'} items-center gap-3 sticky top-0 z-30 bg-white border-b border-gray-100 px-4 py-3 lg:px-8`}>
           <button
+            type="button"
+            aria-label="Abrir menu do painel"
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-sidebar-nav"
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-lg hover:bg-rosa-50 text-gray-600"
+            className="lg:hidden shrink-0 p-2 rounded-lg hover:bg-rosa-50 text-gray-600"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full overflow-hidden shrink-0 bg-rosa-100 flex items-center justify-center border border-rosa-100">
-              {tenantLogo ? (
-                <img src={tenantLogo} alt={tenantNome} className="w-full h-full object-cover" />
-              ) : (
-                <Heart className="w-4 h-4 text-rosa-600" fill="currentColor" />
-              )}
-            </div>
+
+          {isLojaEcommerce ? (
+            <nav aria-label="Área do painel" className="inline-flex items-center gap-1 rounded-xl bg-gray-100 p-1">
+              {areas.map(area => (
+                <Link
+                  key={area.href}
+                  href={area.href}
+                  onClick={event => {
+                    if (area.active) event.preventDefault()
+                    setSidebarOpen(false)
+                  }}
+                  aria-current={area.active ? 'true' : undefined}
+                  className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-rosa-600 ${area.active
+                    ? 'bg-white text-rosa-700 shadow-sm'
+                    : 'text-gray-600 hover:bg-white/70 hover:text-gray-900'
+                  }`}
+                >
+                  <area.icon className="w-4 h-4" aria-hidden="true" />
+                  {area.label}
+                </Link>
+              ))}
+            </nav>
+          ) : (
             <span className="font-display font-bold text-rosa-700">{tenantNome || 'Admin'}</span>
-          </div>
+          )}
         </header>
 
         <main className="flex-1 p-4 lg:p-8 overflow-auto">

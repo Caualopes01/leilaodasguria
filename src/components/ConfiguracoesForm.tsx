@@ -8,13 +8,12 @@ import { Save, Upload, Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
 
-export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
+export default function ConfiguracoesForm({ tenant, hasLojaOnline }: { tenant: Tenant; hasLojaOnline: boolean }) {
   const router = useRouter()
   const supabase = createClient()
   
   const [nome, setNome] = useState(tenant.nome || '')
   const [appTitulo, setAppTitulo] = useState(tenant.app_titulo || '')
-  const [lojaSubtitulo, setLojaSubtitulo] = useState(tenant.loja_subtitulo || 'Catálogo & Venda Direta')
   
   const [logoUrl, setLogoUrl] = useState(tenant.logo_url || '')
   const [iconeUrl, setIconeUrl] = useState(tenant.app_icone_url || '')
@@ -26,7 +25,6 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
   useEffect(() => {
     setNome(tenant.nome || '')
     setAppTitulo(tenant.app_titulo || '')
-    setLojaSubtitulo(tenant.loja_subtitulo || 'Catálogo & Venda Direta')
     setLogoUrl(tenant.logo_url || '')
     setIconeUrl(tenant.app_icone_url || '')
   }, [tenant])
@@ -88,12 +86,11 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
 
     setSaving(true)
     try {
-      const payload: Record<string, any> = {
+      const payload = {
         nome,
         app_titulo: appTitulo || null,
         logo_url: logoUrl || null,
         app_icone_url: iconeUrl || null,
-        loja_subtitulo: lojaSubtitulo?.trim() || null,
       }
 
       const { error } = await supabase
@@ -101,22 +98,7 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
         .update(payload)
         .eq('id', tenant.id)
 
-      if (error) {
-        // Se a coluna ainda não existir no banco, salva as outras e avisa amigavelmente
-        if (error.message?.includes('loja_subtitulo')) {
-          delete payload.loja_subtitulo
-          const { error: fallbackErr } = await supabase
-            .from('tenants')
-            .update(payload)
-            .eq('id', tenant.id)
-
-          if (fallbackErr) throw fallbackErr
-          toast.warning('Salvo com sucesso! Execute a migration SQL no Supabase para ativar a coluna do subtítulo.')
-          router.refresh()
-          return
-        }
-        throw error
-      }
+      if (error) throw error
 
       toast.success('Configurações salvas com sucesso!')
       router.refresh()
@@ -132,12 +114,16 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
       
       {/* Dados Gerais */}
       <section>
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Informações Públicas</h2>
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Informações públicas</h2>
+        {hasLojaOnline && (
+          <p className="text-sm text-gray-500 mb-4">O nome e o logo também aparecem na Loja Online.</p>
+        )}
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Nome da Loja na Vitrine</label>
+            <label htmlFor="leilao-nome" className="text-sm font-medium text-gray-700">Nome na vitrine</label>
             <input
               type="text"
+              id="leilao-nome"
               value={nome}
               onChange={e => setNome(e.target.value)}
               className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rosa-500/20 focus:border-rosa-500 transition-colors"
@@ -146,27 +132,16 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
           </div>
           
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Nome do App (PWA)</label>
+            <label htmlFor="leilao-app-titulo" className="text-sm font-medium text-gray-700">Nome do App (PWA)</label>
             <input
               type="text"
+              id="leilao-app-titulo"
               value={appTitulo}
               onChange={e => setAppTitulo(e.target.value)}
               className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rosa-500/20 focus:border-rosa-500 transition-colors"
               placeholder="Ex: Maria Leilões"
             />
             <p className="text-xs text-gray-500">Este é o nome que aparecerá no celular do cliente quando ele instalar o app.</p>
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-            <label className="text-sm font-medium text-gray-700">Subtítulo da Vitrine / Catálogo</label>
-            <input
-              type="text"
-              value={lojaSubtitulo}
-              onChange={e => setLojaSubtitulo(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rosa-500/20 focus:border-rosa-500 transition-colors"
-              placeholder="Ex: Catálogo & Venda Direta"
-            />
-            <p className="text-xs text-gray-500">Texto exibido abaixo do nome da loja no topo da página de roupas (vitrine).</p>
           </div>
         </div>
       </section>
@@ -230,7 +205,7 @@ export default function ConfiguracoesForm({ tenant }: { tenant: Tenant }) {
       <div className="pt-6 border-t border-gray-100 flex justify-end">
         <button
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || uploadingLogo || uploadingIcone}
           className="inline-flex items-center gap-2 bg-rosa-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-rosa-700 focus:outline-none focus:ring-4 focus:ring-rosa-500/20 transition-all disabled:opacity-50"
         >
           {saving ? (

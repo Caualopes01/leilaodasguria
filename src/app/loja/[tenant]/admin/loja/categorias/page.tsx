@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { LojaCategoria } from '@/lib/loja-types'
 import { slugify } from '@/lib/utils'
@@ -17,7 +16,6 @@ import {
   X,
   Loader2,
   Tag,
-  ArrowLeft,
   RefreshCw,
   Layers,
 } from 'lucide-react'
@@ -315,8 +313,6 @@ export default function AdminLojaCategoriasPage() {
     }
   }
 
-  const basePath = `/loja/${tenantSlug}/admin`
-
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
@@ -331,15 +327,6 @@ export default function AdminLojaCategoriasPage() {
       {/* Header com Navegação */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              href={basePath}
-              className="text-xs font-medium text-gray-500 hover:text-rosa-600 flex items-center gap-1 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Voltar ao painel
-            </Link>
-          </div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-2xl lg:text-3xl font-bold text-gray-800">
               Categorias da Loja
